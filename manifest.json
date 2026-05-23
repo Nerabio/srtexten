@@ -3,7 +3,7 @@
   "name": "Srt grabber",
   "version": "0.1",
   "description": "Captures subtitles from youtube",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "permissions": ["activeTab", "scripting", "storage", "sidePanel"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {
@@ -22,8 +22,10 @@
   "background": {
     "service_worker": "background.js"
   },
+  "side_panel": {
+    "default_path": "popup.html"
+  },
   "action": {
-    "default_popup": "popup.html",
     "default_icon": {
       "32": "icons/32.png",
       "48": "icons/48.png",

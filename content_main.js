@@ -31,7 +31,7 @@ function interceptTimedtext() {
   const origSend = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function () {
     this.addEventListener("load", () => {
-      console.log("[MAIN] XHR load:", this._url?.substring(0, 80));
+      // console.log("[MAIN] XHR load:", this._url?.substring(0, 80));
       if (this._url && this._url.includes("/api/timedtext")) {
         console.log("🚀 [MAIN] ПЕРЕХВАЧЕН timedtext XHR!");
         window.postMessage(

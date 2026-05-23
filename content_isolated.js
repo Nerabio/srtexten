@@ -6,15 +6,22 @@ window.addEventListener("message", (event) => {
     event.data?.type === "TIMEDTEXT_RESPONSE"
   ) {
     console.log("[ISOLATED] Получены данные субтитров от MAIN");
+
+    // Формируем ключ: текущий URL страницы (или можно videoId)
+    const pageUrl = window.location.href;
+
     chrome.storage.local.set(
       {
-        ytSubtitles: {
+        [`subtitles_${pageUrl}`]: {
           ...event.data.data,
           timestamp: Date.now(),
         },
       },
       () => {
-        console.log("[ISOLATED] Данные сохранены в storage");
+        console.log(
+          "[ISOLATED] Данные сохранены с ключом:",
+          `subtitles_${pageUrl}`,
+        );
       },
     );
   }

@@ -2,13 +2,136 @@
 <html>
   <head>
     <meta charset="utf-8" />
+    <link rel="stylesheet" href="bootstrap.min.css" />
+    <style>
+      body {
+        width: 100%;
+        padding: 10px;
+        font-family: sans-serif;
+      }
+      label {
+        display: block;
+        margin-top: 8px;
+        font-weight: bold;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        box-sizing: border-box;
+        margin-bottom: 5px;
+      }
+      button {
+        margin-top: 10px;
+        padding: 8px 16px;
+        cursor: pointer;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 8px;
+        max-height: 200px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+      }
+      .section {
+        border: 1px solid #ccc;
+        padding: 10px;
+        margin-top: 10px;
+        border-radius: 4px;
+      }
+    </style>
   </head>
   <body>
-    <button id="get-subs">Получить субтитры</button>
-    <pre
-      id="output"
-      style="max-height: 400px; overflow: auto; white-space: pre-wrap"
-    ></pre>
+    <ul class="nav nav-tabs" id="myTab" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button
+          class="nav-link active"
+          id="subs-tab"
+          data-bs-toggle="tab"
+          data-bs-target="#subs-pane"
+          type="button"
+          role="tab"
+        >
+          Субтитры
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button
+          class="nav-link"
+          id="llm-tab"
+          data-bs-toggle="tab"
+          data-bs-target="#llm-pane"
+          type="button"
+          role="tab"
+        >
+          LLM
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content mt-2">
+      <!-- Вкладка Субтитры -->
+      <div class="tab-pane fade show active" id="subs-pane" role="tabpanel">
+        <button id="get-subs" class="btn btn-primary">Получить субтитры</button>
+        <pre id="output" class="mt-2">Здесь появятся субтитры...</pre>
+      </div>
+
+      <!-- Вкладка LLM -->
+      <div class="tab-pane fade" id="llm-pane" role="tabpanel">
+        <div class="mb-3">
+          <label class="form-label">Base URL</label>
+          <input
+            type="text"
+            id="baseUrl"
+            class="form-control"
+            placeholder="https://api.openai.com/v1"
+            value="https://api.openai.com/v1"
+          />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">API Key</label>
+          <input
+            type="password"
+            id="apiKey"
+            class="form-control"
+            placeholder="sk-..."
+          />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Модель</label>
+          <input
+            type="text"
+            id="model"
+            class="form-control"
+            placeholder="gpt-4o"
+            value="gpt-4o"
+          />
+        </div>
+        <div class="mb-3">
+          <label class="form-label"
+            >Промпт
+            <small class="text-muted"
+              >({subtitles} для вставки текста)</small
+            ></label
+          >
+          <textarea
+            id="prompt"
+            class="form-control"
+            rows="4"
+            placeholder="Структурируй субтитры..."
+          >
+{subtitles}</textarea
+          >
+        </div>
+        <button id="save-llm" class="btn btn-primary">Сохранить</button>
+        <button id="send-llm" class="btn btn-success">Отправить в LLM</button>
+        <pre id="llm-output" class="mt-2"></pre>
+      </div>
+    </div>
+
+    <script src="bootstrap.min.js"></script>
+
     <script src="popup.js"></script>
   </body>
 </html>
