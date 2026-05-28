@@ -3,7 +3,7 @@ const llmOut = document.getElementById("llm-output");
 let parsed;
 
 // === Загрузка сохранённых настроек ===
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   chrome.storage.local.get(["llmSettings"], (result) => {
     if (result.llmSettings) {
       document.getElementById("baseUrl").value =
@@ -15,6 +15,21 @@ document.addEventListener("DOMContentLoaded", () => {
         result.llmSettings.prompt || "{subtitles}";
     }
   });
+
+  const result = await getValue("subtitles");
+  if (result) {
+    out.textContent = result;
+  }
+
+  const llmResponse = await getValue("llm");
+  if (llmResponse) {
+    llmOut.textContent = llmResponse;
+  }
+});
+
+chrome.tabs.onActivated.addListener(async () => {
+  out.textContent = (await getValue("subtitles")) ?? "";
+  llmOut.textContent = (await getValue("llm")) ?? "";
 });
 
 const getFormatedText = (obj) => {
@@ -26,35 +41,41 @@ const getFormatedText = (obj) => {
     .replaceAll("\n", "");
 };
 
+const getValue = async (prefix = "") => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const key = `${prefix}_${tab.url}`;
+  const result = await chrome.storage.local.get([key]);
+  const data = result[key];
+  return data?.body;
+};
+
+const setValue = async (value, prefix = "") => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const key = `${prefix}_${tab.url}`;
+  await chrome.storage.local.set(
+    {
+      [key]: {
+        body: value,
+        timestamp: Date.now(),
+      },
+    },
+    () => {
+      console.log("Данные сохранены с ключом:", `${key}`);
+    },
+  );
+};
+
 document.getElementById("get-subs").addEventListener("click", async () => {
   out.textContent = "Читаем сохранённые субтитры...";
+  const result = await getValue("subtitles");
 
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab.url.includes("youtube.com/watch")) {
-    out.textContent = "❌ Откройте видео на YouTube.";
-    return;
-  }
-
-  chrome.storage.local.get(["ytSubtitles"], (result) => {
-    const data = result.ytSubtitles;
-    if (!data || !data.body) {
-      out.textContent =
-        "❌ Субтитры ещё не загружены. Перезагрузите страницу или дождитесь начала воспроизведения.";
-      return;
-    }
-
-    //let parsed;
-    try {
-      //parsed = JSON.parse(data.body); // YouTube обычно возвращает JSON
-      parsed = getFormatedText(JSON.parse(data.body));
-    } catch {
-      parsed = data.body; // на случай XML
-    }
-
+  if (!result) {
     out.textContent =
-      `✅ Субтитры получены!\nURL: ${data.url}\n\n` +
-      JSON.stringify(parsed, null, 2);
-  });
+      "❌ Субтитры ещё не загружены. Перезагрузите страницу или дождитесь начала воспроизведения.";
+    return;
+  } else {
+    out.textContent = result;
+  }
 });
 
 // Сохраняем настройки
@@ -88,52 +109,47 @@ document.getElementById("send-llm").addEventListener("click", async () => {
     return;
   }
 
-  // Получаем текст субтитров
-  chrome.storage.local.get(["subtitlesText"], async (result) => {
-    // const subtitles = result.subtitlesText;
-    // if (!subtitles) {
-    //   llmOut.textContent = "❌ Сначала получите субтитры (кнопка выше).";
-    //   return;
-    // }
+  const subtitles = await getValue("subtitles");
+  if (!subtitles) {
+    out.textContent = "❌ Нет сохраненных субтитров.";
+    return;
+  }
 
-    // Формируем сообщение, заменяя плейсхолдер
-    //const userMessage = promptTemplate.replace("{subtitles}", subtitles);
+  const userMessage = document.getElementById("prompt").value.trim();
+  // Формируем endpoint (chat completions совместимый)
+  const url = baseUrl.replace(/\/$/, "") + "/chat/completions";
 
-    const userMessage = document.getElementById("prompt").value.trim();
-    // Формируем endpoint (chat completions совместимый)
-    const url = baseUrl.replace(/\/$/, "") + "/chat/completions";
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          {
+            role: "system",
+            content: userMessage,
+          },
+          { role: "user", content: subtitles },
+        ],
+        temperature: 0.7,
+      }),
+    });
 
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: model,
-          messages: [
-            {
-              role: "system",
-              content: userMessage,
-            },
-            { role: "user", content: parsed },
-          ],
-          temperature: 0.7,
-        }),
-      });
-
-      if (!response.ok) {
-        const err = await response.text();
-        throw new Error(`HTTP ${response.status}: ${err}`);
-      }
-
-      const data = await response.json();
-      const reply =
-        data.choices?.[0]?.message?.content || JSON.stringify(data, null, 2);
-      llmOut.textContent = reply;
-    } catch (error) {
-      llmOut.textContent = "❌ Ошибка: " + error.message;
+    if (!response.ok) {
+      const err = await response.text();
+      throw new Error(`HTTP ${response.status}: ${err}`);
     }
-  });
+
+    const data = await response.json();
+    const reply =
+      data.choices?.[0]?.message?.content || JSON.stringify(data, null, 2);
+    llmOut.textContent = reply;
+    setValue(reply, "llm");
+  } catch (error) {
+    llmOut.textContent = "❌ Ошибка: " + error.message;
+  }
 });

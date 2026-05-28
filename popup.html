@@ -29,7 +29,6 @@
       pre {
         background: #f4f4f4;
         padding: 8px;
-        max-height: 200px;
         overflow: auto;
         white-space: pre-wrap;
         word-wrap: break-word;
@@ -65,7 +64,19 @@
           type="button"
           role="tab"
         >
-          LLM
+          LLM setting
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button
+          class="nav-link"
+          id="view-tab"
+          data-bs-toggle="tab"
+          data-bs-target="#view-pane"
+          type="button"
+          role="tab"
+        >
+          View
         </button>
       </li>
     </ul>
@@ -125,6 +136,9 @@
           >
         </div>
         <button id="save-llm" class="btn btn-primary">Сохранить</button>
+      </div>
+
+      <div class="view-pane fade" id="view-pane" role="tabpanel">
         <button id="send-llm" class="btn btn-success">Отправить в LLM</button>
         <pre id="llm-output" class="mt-2"></pre>
       </div>
